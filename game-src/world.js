@@ -30,7 +30,7 @@ export function buildWorld(mapId) {
   scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
   scene.clear();
   scene.add(G.camera);
-  scene.fog = new THREE.FogExp2(def.fog, 0.03);
+  scene.fog = new THREE.FogExp2(def.fog, 0.022);
   scene.background = new THREE.Color(def.fog);
   const W = (G.world = { def, half: H, colliders: [], windows: [], wallbuys: [], perkMachines: [], lavaMats: [], animated: [] });
 
@@ -44,8 +44,8 @@ export function buildWorld(mapId) {
   scene.add(sky); W.sky = sky;
 
   // lights: readable everywhere, lava does the mood
-  scene.add(new THREE.HemisphereLight(0x8fa4d8, 0x5a2a12, 1.25));
-  const moon = new THREE.DirectionalLight(0xaab8ff, 1.3);
+  scene.add(new THREE.HemisphereLight(0x9fb2e6, 0x6a341a, 1.9));
+  const moon = new THREE.DirectionalLight(0xb4c0ff, 1.9);
   moon.position.set(H * 0.5, 38, H * 0.3);
   if (q.shadows) {
     moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
@@ -192,7 +192,7 @@ export function buildWorld(mapId) {
 }
 
 // ---- navigation grid (1 m cells) ----
-function buildNav() {
+export function buildNav() {
   const W = G.world, H = W.half, N = (W.N = H * 2), blocked = (W.blocked = new Uint8Array(N * N));
   for (let cz = 0; cz < N; cz++) for (let cx = 0; cx < N; cx++) {
     const x = cx - H + 0.5, z = cz - H + 0.5;

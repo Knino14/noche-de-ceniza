@@ -38,8 +38,8 @@ const DRAW = {
     g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3; g.strokeRect(0, 0, w, h);
   },
   asphalt(g, w, h) {
-    g.fillStyle = '#2f2f31'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, 4000, ['#3c3c3f', '#232325', '#4a4a4c', '#1a1a1b'], 1, 3);
+    g.fillStyle = '#4a4a4d'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, 4000, ['#5a5a5e', '#38383b', '#68686b', '#2c2c2e'], 1, 3);
     cracks(g, w, h, 5, 'rgba(8,8,8,.9)', 2);
     cracks(g, w, h, 2, 'rgba(255,110,20,.55)', 2.5);
     speckle(g, w, h, 20, ['#151414'], 12, 46);

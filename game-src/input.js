@@ -8,8 +8,8 @@ export const I = {
   pressed: new Set(), source: 'kbm',
 };
 const keys = new Set();
-const mouse = { fire: false, ads: false };
-const touch = { mx: 0, my: 0, rx: 0, ry: 0, fire: false, ads: false, interact: false };
+const mouse = { fire: false, ads: false, latch: false };
+const touch = { mx: 0, my: 0, rx: 0, ry: 0, fire: false, ads: false, interact: false, latch: false };
 const pad = { prev: [], navT: 0 };
 let onSource = () => {};
 
@@ -36,7 +36,7 @@ export function initInput(cb) {
     if (!playing()) return;
     setSource('kbm');
     if (!G.noLock && document.pointerLockElement !== canvas) { lockPointer(); return; }
-    if (e.button === 0) mouse.fire = true; if (e.button === 2) mouse.ads = true;
+    if (e.button === 0) { mouse.fire = true; mouse.latch = true; } if (e.button === 2) mouse.ads = true;
   });
   addEventListener('mouseup', (e) => { if (e.button === 0) mouse.fire = false; if (e.button === 2) mouse.ads = false; });
   addEventListener('contextmenu', (e) => { if (G.state === 'playing') e.preventDefault(); });
@@ -49,18 +49,22 @@ export function initInput(cb) {
   });
   addEventListener('wheel', (e) => { if (playing() && Math.abs(e.deltaY) > 20) press('swap'); }, { passive: true });
   document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement !== canvas && G.state === 'playing' && I.source === 'kbm' && !G.noLock) press('pause');
+    if (document.pointerLockElement === canvas) { lockFails = 0; G.noLock = false; }
+    else if (G.state === 'playing' && I.source === 'kbm' && !G.noLock) press('pause');
   });
-  document.addEventListener('pointerlockerror', () => { G.noLock = true; });
+  // one failure can be the browser's cooldown after Esc; repeated failures mean locking is not allowed here
+  document.addEventListener('pointerlockerror', lockFailed);
   addEventListener('gamepadconnected', () => {});
   buildTouch();
 }
 export function lockPointer() {
   if (I.source !== 'kbm' || G.noLock) return;
   const c = G.renderer.domElement;
-  try { const p = c.requestPointerLock && c.requestPointerLock(); if (p && p.catch) p.catch(() => { G.noLock = true; }); } catch (e) { G.noLock = true; }
-  if (!c.requestPointerLock) G.noLock = true;
+  if (!c.requestPointerLock) { G.noLock = true; return; }
+  try { const p = c.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { lockFailed(); }
 }
+let lockFails = 0;
+function lockFailed() { if (++lockFails >= 2) G.noLock = true; }
 export function unlockPointer() { if (document.pointerLockElement) document.exitPointerLock(); }
 
 function dz(v, d) { const a = Math.abs(v); return a < d ? 0 : Math.sign(v) * (a - d) / (1 - d); }
@@ -86,14 +90,16 @@ export function pollInput(dt) {
   let kx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), ky = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
   if (kx && ky) { kx *= 0.7071; ky *= 0.7071; }
   if (I.source === 'kbm') {
-    I.mx = kx; I.my = ky; I.fire = mouse.fire; I.ads = mouse.ads; I.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight'); I.interactHeld = keys.has('KeyF'); I.rateX = I.rateY = 0;
+    I.mx = kx; I.my = ky; I.fire = mouse.fire || mouse.latch; I.ads = mouse.ads; I.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight'); I.interactHeld = keys.has('KeyF'); I.rateX = I.rateY = 0;
   } else if (I.source === 'pad') {
     I.mx = gmx; I.my = gmy; I.fire = gfire; I.ads = gads; I.sprint = gsprint || Math.hypot(gmx, gmy) > 0.97; I.interactHeld = gint;
     const s = 2.9 * G.settings.sensPad; I.rateX = Math.sign(grx) * grx * grx * s; I.rateY = Math.sign(gry) * gry * gry * s * 0.7;
   } else {
-    I.mx = touch.mx; I.my = touch.my; I.fire = touch.fire; I.ads = touch.ads; I.sprint = Math.hypot(touch.mx, touch.my) > 0.92; I.interactHeld = touch.interact;
+    I.mx = touch.mx; I.my = touch.my; I.fire = touch.fire || touch.latch; I.ads = touch.ads; I.sprint = Math.hypot(touch.mx, touch.my) > 0.92; I.interactHeld = touch.interact;
     const s = 2.6 * G.settings.sensTouch; I.rateX = touch.rx * s; I.rateY = touch.ry * s * 0.7;
   }
+  // a press shorter than one frame still counts as one shot
+  mouse.latch = touch.latch = false;
   if (!playing()) { I.lookX = I.lookY = 0; I.fire = false; mouse.fire = false; }
 }
 
@@ -184,7 +190,7 @@ function bindButton(e, id) {
   e.addEventListener('pointerdown', (ev) => {
     ev.preventDefault(); if (editing()) return dragEdit(ev, id);
     setSource('touch'); pid = ev.pointerId; e.setPointerCapture(pid); e.classList.add('on'); lx = ev.clientX; ly = ev.clientY;
-    if (id === 'fire') touch.fire = true;
+    if (id === 'fire') { touch.fire = true; touch.latch = true; }
     else if (id === 'ads') { touch.ads = !touch.ads; e.classList.toggle('held', touch.ads); }
     else if (id === 'interact') { touch.interact = true; press('interact'); }
     else press(id);
@@ -205,10 +211,10 @@ export function applyTouchLayout() {
     const L = s.touchLayout[id] || TOUCH_DEFAULT_LAYOUT[id], e = tEls[id];
     e.style.left = L.x + '%'; e.style.top = L.y + '%'; e.style.transform = `translate(-50%,-50%) scale(${sc})`;
   }
-  $('touch').style.setProperty('--tc-op', s.touchOpacity / 100);
+  $('touch').style.setProperty('--tc-op', Math.min(1, 0.6 * s.touchOpacity / 100));
 }
 export function resetTouchLayout() {
-  G.settings.touchLayout = JSON.parse(JSON.stringify(TOUCH_DEFAULT_LAYOUT)); G.settings.touchScale = 100; G.settings.touchOpacity = 60;
+  G.settings.touchLayout = JSON.parse(JSON.stringify(TOUCH_DEFAULT_LAYOUT)); G.settings.touchScale = 100; G.settings.touchOpacity = 100;
   saveSettings(); applyTouchLayout();
 }
 export function touchActive() {

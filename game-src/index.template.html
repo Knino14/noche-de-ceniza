@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Noche de Ceniza — Zombis</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Shooter de supervivencia zombi en primera persona. Funciona sin conexión.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Noche de Ceniza">
+<meta name="theme-color" content="#07090f">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Noche%20de%20Ceniza%22%2C%22short_name%22%3A%22Ceniza%22%2C%22display%22%3A%22fullscreen%22%2C%22orientation%22%3A%22landscape%22%2C%22background_color%22%3A%22%2307090f%22%2C%22theme_color%22%3A%22%2307090f%22%2C%22lang%22%3A%22es%22%7D">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#e8e2d4;font-family:"Arial Narrow","Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none}
+#letterbox{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 60%,#14100e,#000 70%)}
+#frame{position:relative;overflow:hidden;background:#07090f;box-shadow:0 0 0 1px #2a1c14,0 0 60px rgba(255,90,10,.12);--u:8px;font-size:calc(var(--u)*2.2)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hidden{display:none!important}
+.title,.btn,.hud-big,h2,h3{font-family:Impact,"Haettenschweiler","Arial Narrow Bold","Arial Narrow",sans-serif;letter-spacing:.06em;font-weight:400}
+.metal{background:linear-gradient(180deg,#f4efe4 0%,#b9b2a4 38%,#5d574d 52%,#c9b89a 70%,#6b5a44 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 calc(var(--u)*.3) 0 #000) drop-shadow(0 0 calc(var(--u)*2) rgba(255,100,20,.55))}
+
+/* ---------- screens ---------- */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2);padding:calc(var(--u)*3);z-index:30;opacity:0}
+.screen.active{display:flex;animation:fadein .28s ease-out forwards}
+@keyframes fadein{from{opacity:0;transform:scale(1.015)}to{opacity:1;transform:none}}
+.bg-menu{background:radial-gradient(ellipse at 50% 118%,#ff6a14 0%,#8a2606 22%,#2a0d08 46%,#0a1020 74%,#04060c 100%)}
+.bg-dim{background:rgba(4,5,10,.82);backdrop-filter:blur(6px)}
+.embers{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.embers i{position:absolute;bottom:-2%;width:calc(var(--u)*.5);height:calc(var(--u)*.5);border-radius:50%;background:#ffb040;box-shadow:0 0 calc(var(--u)*1.2) #ff6a10;animation:rise linear infinite;opacity:0}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}10%{opacity:1}100%{transform:translate(calc(var(--u)*8),calc(var(--u)*-110));opacity:0}}
+.smoke{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 20% 30%,rgba(20,40,80,.35),transparent 55%),radial-gradient(ellipse at 85% 20%,rgba(10,20,50,.45),transparent 50%),linear-gradient(180deg,rgba(0,0,0,.55),transparent 35%)}
+.title{font-size:calc(var(--u)*13);line-height:.95;text-align:center;position:relative}
+.subtitle{font-size:calc(var(--u)*2.4);letter-spacing:.5em;color:#ff9a4a;text-shadow:0 0 calc(var(--u)*1.5) #ff5a10;text-align:center;position:relative;margin-bottom:calc(var(--u)*3)}
+.btn{position:relative;font-size:calc(var(--u)*3.6);color:#e9e2d2;background:linear-gradient(180deg,rgba(60,48,40,.9),rgba(22,18,16,.92));border:1px solid #6a5340;border-left:calc(var(--u)*.6) solid #ff7a1a;padding:calc(var(--u)*1.3) calc(var(--u)*5);min-width:calc(var(--u)*38);cursor:pointer;text-transform:uppercase;transition:transform .12s,background .12s,box-shadow .12s;clip-path:polygon(0 0,100% 0,100% 70%,calc(100% - var(--u)*1.6) 100%,0 100%)}
+.btn:hover,.btn:focus-visible{outline:none;background:linear-gradient(180deg,#ff8a2a,#a83a0a);color:#fff;transform:translateX(calc(var(--u)*.8));box-shadow:0 0 calc(var(--u)*3) rgba(255,110,20,.5)}
+.btn.small{font-size:calc(var(--u)*2.4);min-width:0;padding:calc(var(--u)*.9) calc(var(--u)*2.4)}
+.btn.ghost{border-left-color:#6a5340;background:rgba(20,18,16,.7)}
+.col{display:flex;flex-direction:column;gap:calc(var(--u)*1.6);align-items:center;position:relative}
+.row{display:flex;gap:calc(var(--u)*1.6);align-items:center;justify-content:center;flex-wrap:wrap;position:relative}
+h2{font-size:calc(var(--u)*6);position:relative}
+h3{font-size:calc(var(--u)*2.6);color:#ff9a4a;margin:calc(var(--u)*1.4) 0 calc(var(--u)*.8);letter-spacing:.2em}
+.foot{position:absolute;bottom:calc(var(--u)*2);left:0;right:0;text-align:center;font-size:calc(var(--u)*1.7);color:#8d857a;letter-spacing:.1em}
+
+.cards{display:grid;gap:calc(var(--u)*1.6);width:min(100%,calc(var(--u)*130));position:relative}
+.cards.two{grid-template-columns:1fr 1fr}.cards.three{grid-template-columns:repeat(3,1fr)}
+.card{font-family:inherit;text-align:left;color:#d8d0c0;background:linear-gradient(160deg,rgba(40,32,28,.92),rgba(14,13,16,.94));border:1px solid #4a3a2e;padding:calc(var(--u)*1.8) calc(var(--u)*2.2);cursor:pointer;transition:border-color .12s,box-shadow .12s,transform .12s;font-size:calc(var(--u)*1.9);line-height:1.35}
+.card b{display:block;font-family:Impact,"Arial Narrow",sans-serif;font-weight:400;font-size:calc(var(--u)*3.4);letter-spacing:.06em;color:#f2ead8;margin-bottom:calc(var(--u)*.5)}
+.card:hover,.card:focus-visible{outline:none;border-color:#ff8a2a;transform:translateY(calc(var(--u)*-.3))}
+.card.sel{border-color:#ff7a1a;box-shadow:inset 0 0 0 1px #ff7a1a,0 0 calc(var(--u)*3) rgba(255,110,20,.35);background:linear-gradient(160deg,rgba(110,44,12,.85),rgba(24,14,12,.94))}
+.card.sel b{color:#ffb060}
+
+/* settings */
+.panel{position:relative;width:min(100%,calc(var(--u)*120));max-height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(30,25,22,.96),rgba(10,10,14,.97));border:1px solid #4a3a2e;border-top:calc(var(--u)*.5) solid #ff7a1a}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--u)*1.6) calc(var(--u)*2.4);gap:calc(var(--u)*2)}
+.panel-head h2{font-size:calc(var(--u)*4.4)}
+.tabs{display:flex;gap:2px;padding:0 calc(var(--u)*2.4);flex-wrap:wrap}
+.tab{font-family:Impact,"Arial Narrow",sans-serif;font-size:calc(var(--u)*2.3);letter-spacing:.1em;color:#a59c8e;background:#191614;border:0;padding:calc(var(--u)*1) calc(var(--u)*2.4);cursor:pointer}
+.tab.sel,.tab:focus-visible{background:#ff7a1a;color:#140a04;outline:none}
+.panel-body{overflow-y:auto;padding:calc(var(--u)*1.6) calc(var(--u)*2.4) calc(var(--u)*2.4);touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) calc(var(--u)*11);gap:calc(var(--u)*1.6);align-items:center;padding:calc(var(--u)*.9) 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:calc(var(--u)*2.1)}
+.set small{display:block;color:#8d857a;font-size:calc(var(--u)*1.6);margin-top:calc(var(--u)*.2)}
+.set output{text-align:right;color:#ffb060;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#ff7a1a;height:calc(var(--u)*3);touch-action:none}
+select,input[type=number]{width:100%;font:inherit;font-size:calc(var(--u)*2);color:#f2ead8;background:#14110f;border:1px solid #4a3a2e;padding:calc(var(--u)*.8) calc(var(--u)*1)}
+select:focus-visible,input:focus-visible{outline:2px solid #ff7a1a}
+.note{font-size:calc(var(--u)*1.75);color:#9a9184;line-height:1.45;margin:calc(var(--u)*.8) 0}
+.pack{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:calc(var(--u)*1);align-items:center;font-size:calc(var(--u)*1.9);padding:calc(var(--u)*.5) 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.pack code{color:#8d857a;font-size:calc(var(--u)*1.5)}
+.pack .st{color:#8d857a}.pack .st.on{color:#7fe07f}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*.4) calc(var(--u)*3);font-size:calc(var(--u)*1.8);color:#b8b0a2}
+.keys b{color:#ffb060;font-weight:400}
+
+/* editor */
+#scr-editor{justify-content:flex-start;background:rgba(4,5,10,.55);z-index:20}
+#scr-editor .panel{width:min(96%,calc(var(--u)*92));padding:calc(var(--u)*1.4) calc(var(--u)*2)}
+/* loading + game over */
+.tip{font-size:calc(var(--u)*2.2);color:#b8b0a2;max-width:calc(var(--u)*90);text-align:center;position:relative}
+.bar{width:calc(var(--u)*50);height:calc(var(--u)*.7);background:#1c1612;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0;background:linear-gradient(90deg,#ff7a1a,#ffd080);transform-origin:left;animation:load .7s ease-out forwards}
+@keyframes load{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.stats{display:grid;grid-template-columns:repeat(4,auto);gap:calc(var(--u)*1) calc(var(--u)*5);text-align:center;position:relative;font-size:calc(var(--u)*1.9);color:#9a9184;letter-spacing:.12em}
+.stats b{display:block;font-family:Impact,sans-serif;font-weight:400;font-size:calc(var(--u)*5);color:#f2ead8}
+#over-title.lose{background:none;color:#d8231a;text-shadow:0 0 calc(var(--u)*3) #ff2a10;filter:none}
+
+/* ---------- HUD ---------- */
+#hud{position:absolute;inset:0;pointer-events:none;z-index:10}
+.hud-big{text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.5) #000,0 0 calc(var(--u)*.3) #000}
+#h-round{position:absolute;left:calc(var(--u)*2.5);top:calc(var(--u)*2.2);height:calc(var(--u)*9)}
+#h-tally{height:100%;width:auto;filter:drop-shadow(0 0 calc(var(--u)*.8) rgba(255,40,20,.85))}
+#h-perks{position:absolute;left:calc(var(--u)*2.5);bottom:calc(var(--u)*2.5);display:flex;gap:calc(var(--u)*.8)}
+#h-perks img{width:calc(var(--u)*6.4);height:calc(var(--u)*6.4);filter:drop-shadow(0 0 calc(var(--u)*.6) rgba(0,0,0,.9));animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(1.8);opacity:0}to{transform:none;opacity:1}}
+#h-br{position:absolute;right:calc(var(--u)*2.8);bottom:calc(var(--u)*2.5);text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u)*.2)}
+#h-points{font-size:calc(var(--u)*4.6);color:#f4e8c8;line-height:1}
+#h-weapon{font-size:calc(var(--u)*2.3);color:#cfc6b4;letter-spacing:.14em;text-transform:uppercase;margin-top:calc(var(--u)*.8)}
+#h-ammo{font-size:calc(var(--u)*6);line-height:1;color:#fff}
+#h-ammo span{font-size:calc(var(--u)*3.2);color:#b8b0a2}
+#h-ammo.low b{color:#ff4030}
+#h-nades{font-size:calc(var(--u)*2.1);color:#cfc6b4;letter-spacing:.1em;display:flex;gap:calc(var(--u)*1.6)}
+#h-nades i{font-style:normal;color:#ffb060}
+#h-pops{position:absolute;right:calc(var(--u)*17);bottom:calc(var(--u)*13);width:0;height:0}
+.pop{position:absolute;right:0;bottom:0;white-space:nowrap;font-family:Impact,sans-serif;font-size:calc(var(--u)*2.8);color:#ffd870;text-shadow:0 0 calc(var(--u)*.6) #000,0 calc(var(--u)*.2) 0 #000;animation:float 1s ease-out forwards}
+.pop.head{color:#ff7a40;font-size:calc(var(--u)*3.3)}.pop.spend{color:#ff5a48}
+@keyframes float{from{opacity:1;transform:translate(0,0)}to{opacity:0;transform:translate(var(--dx),var(--dy))}}
+#h-cross{position:absolute;left:50%;top:50%;width:0;height:0;transition:opacity .1s}
+#h-cross i{position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
+#h-cross i:nth-child(1),#h-cross i:nth-child(2){width:calc(var(--u)*1.4);height:2px;top:-1px}
+#h-cross i:nth-child(3),#h-cross i:nth-child(4){height:calc(var(--u)*1.4);width:2px;left:-1px}
+#h-cross i:nth-child(1){right:var(--gap)}#h-cross i:nth-child(2){left:var(--gap)}#h-cross i:nth-child(3){bottom:var(--gap)}#h-cross i:nth-child(4){top:var(--gap)}
+#h-cross i:nth-child(5){width:2px;height:2px;left:-1px;top:-1px}
+#h-hit{position:absolute;left:50%;top:50%;width:calc(var(--u)*5);height:calc(var(--u)*5);transform:translate(-50%,-50%) rotate(45deg);opacity:0}
+#h-hit::before,#h-hit::after{content:"";position:absolute;background:linear-gradient(90deg,#fff 0 30%,transparent 30% 70%,#fff 70%);left:0;right:0;top:calc(50% - 1px);height:2px}
+#h-hit::after{transform:rotate(90deg)}
+#h-hit.kill::before,#h-hit.kill::after{background:linear-gradient(90deg,#ff4030 0 30%,transparent 30% 70%,#ff4030 70%)}
+#h-hit.show{animation:hit .22s ease-out}
+@keyframes hit{from{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.35)}to{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(.9)}}
+.mid{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#h-timers{top:calc(var(--u)*2.2);display:flex;gap:calc(var(--u)*2);font-size:calc(var(--u)*2.2)}
+#h-timers span{padding:calc(var(--u)*.4) calc(var(--u)*1.4);background:rgba(0,0,0,.55);border-bottom:2px solid currentColor}
+#h-grief{top:calc(var(--u)*7);font-size:calc(var(--u)*2);letter-spacing:.14em;color:#cfc6b4;background:rgba(0,0,0,.45);padding:calc(var(--u)*.3) calc(var(--u)*1.4)}
+#h-grief b{font-weight:400}
+#h-banner{top:calc(var(--u)*13);font-size:calc(var(--u)*5);opacity:0}
+#h-banner.show{animation:banner 2.6s ease-out forwards}
+@keyframes banner{0%{opacity:0;transform:translateX(-50%) scale(1.5)}12%{opacity:1;transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(calc(var(--u)*-2))}}
+#h-intro{top:calc(var(--u)*24);font-size:calc(var(--u)*10);color:#e0261c;text-shadow:0 0 calc(var(--u)*3) #ff2a10,0 0 calc(var(--u)*.6) #000;opacity:0}
+#h-intro.show{animation:intro 3.6s ease-in-out forwards}
+@keyframes intro{0%{opacity:0;letter-spacing:.4em}20%{opacity:1;letter-spacing:.08em}75%{opacity:1}100%{opacity:0}}
+#h-center{top:38%;font-size:calc(var(--u)*4.4);color:#ffb060}
+#h-prompt{top:63%;font-size:calc(var(--u)*2.5);color:#fff;background:rgba(0,0,0,.6);padding:calc(var(--u)*.7) calc(var(--u)*2);border-left:calc(var(--u)*.4) solid #ff7a1a;white-space:normal;max-width:86%}
+#h-toast{top:72%;font-size:calc(var(--u)*2.2);color:#ffd0a0;opacity:0;transition:opacity .25s;text-shadow:0 0 calc(var(--u)*.5) #000,0 1px 0 #000}
+#h-toast.show{opacity:1}
+#h-vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 38%,rgba(160,0,0,.85) 100%);opacity:0}
+#h-flash{position:absolute;inset:0;opacity:0}
+#h-flash.show{animation:flash .7s ease-out}
+@keyframes flash{from{opacity:.85}to{opacity:0}}
+body.touch-on #h-br{bottom:auto;top:calc(var(--u)*2);right:calc(var(--u)*13)}
+body.touch-on #h-pops{bottom:auto;top:calc(var(--u)*8);right:calc(var(--u)*30)}
+body.touch-on #h-perks{bottom:auto;top:calc(var(--u)*12.5)}
+body.touch-on #h-perks img{width:calc(var(--u)*5);height:calc(var(--u)*5)}
+body.touch-on #h-prompt{top:30%}body.touch-on #h-toast{top:22%}
+
+/* ---------- touch ---------- */
+#touch{position:absolute;inset:0;z-index:15;pointer-events:none;display:none;--tc-op:.6}
+#touch.show{display:block}#touch.editing{z-index:25}
+.tc{position:absolute;pointer-events:auto;border-radius:50%;opacity:var(--tc-op);touch-action:none;display:flex;align-items:center;justify-content:center}
+.tc-btn{background:rgba(20,18,16,.55);border:2px solid rgba(255,255,255,.55);color:#fff;font-family:Impact,"Arial Narrow",sans-serif;font-size:11px;letter-spacing:.06em}
+.tc-btn.on{background:rgba(255,122,26,.75)}.tc-btn.held{border-color:#ff7a1a;box-shadow:0 0 14px #ff7a1a}
+.tc-btn[data-id=fire]{border-color:#ff7a1a;font-size:14px}
+.tc-stick{background:radial-gradient(circle,rgba(255,255,255,.06),rgba(20,18,16,.45));border:2px solid rgba(255,255,255,.4)}
+.tc-stick i{width:44%;height:44%;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}
+#touch.editing .tc{outline:2px dashed #ff7a1a;outline-offset:4px;opacity:1;cursor:grab}
+#touch.editing .tc-stick[data-id=move]::after{content:"MOVER"}#touch.editing .tc-stick[data-id=look]::after{content:"MIRAR"}
+#touch.editing .tc-stick::after{position:absolute;font:12px Impact,sans-serif;color:#fff}
+@media (prefers-reduced-motion:reduce){.embers{display:none}}
+</style>
+</head>
+<body>
+<div id="letterbox"><div id="frame">
+  <canvas id="gl"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="h-vig"></div><div id="h-flash"></div>
+    <div id="h-round"><canvas id="h-tally" width="320" height="144"></canvas></div>
+    <div id="h-perks"></div>
+    <div id="h-timers" class="mid hud-big"></div>
+    <div id="h-grief" class="mid hud-big hidden"></div>
+    <div id="h-banner" class="mid hud-big"></div>
+    <div id="h-intro" class="mid hud-big"></div>
+    <div id="h-center" class="mid hud-big"></div>
+    <div id="h-cross"><i></i><i></i><i></i><i></i><i></i></div><div id="h-hit"></div>
+    <div id="h-prompt" class="mid hidden"></div>
+    <div id="h-toast" class="mid hud-big"></div>
+    <div id="h-pops"></div>
+    <div id="h-br">
+      <div id="h-points" class="hud-big">500</div>
+      <div id="h-weapon" class="hud-big">M1911</div>
+      <div id="h-ammo" class="hud-big"><b id="h-mag">8</b> <span>/ <span id="h-res">80</span></span></div>
+      <div id="h-nades" class="hud-big"><span>GRANADAS <i id="h-frag"></i></span><span>ATURD. <i id="h-stun"></i></span></div>
+    </div>
+  </div>
+
+  <div id="touch"></div>
+
+  <section class="screen bg-menu" id="scr-menu">
+    <div class="smoke"></div><div class="embers"></div>
+    <h1 class="title metal">NOCHE DE<br>CENIZA</h1>
+    <p class="subtitle">ZOMBIS · SUPERVIVENCIA</p>
+    <div class="col">
+      <button class="btn" id="b-play">Jugar</button>
+      <button class="btn" id="b-settings">Ajustes</button>
+    </div>
+    <p class="foot">Menú principal · Ratón y teclado, mando o pantalla táctil</p>
+  </section>
+
+  <section class="screen bg-menu" id="scr-select">
+    <div class="smoke"></div><div class="embers"></div>
+    <h2 class="metal">ELIGE MODO Y MAPA</h2>
+    <h3>MODO</h3>
+    <div class="cards two" id="modes">
+      <button class="card" data-mode="survival"><b>SUPERVIVENCIA</b>Rondas cada vez más duras. Aguanta todo lo que puedas.</button>
+      <button class="card" data-mode="grief"><b>PENA · 4 CONTRA 4</b>Tu escuadra y una rival contra la misma horda. Te bloquean, te aturden y te roban las ayudas. Gana la última escuadra en pie.</button>
+    </div>
+    <h3>MAPA</h3>
+    <div class="cards three" id="maps"></div>
+    <div class="row" style="margin-top:calc(var(--u)*1.5)">
+      <button class="btn small ghost" data-back id="b-sel-back">Volver</button>
+      <button class="btn" id="b-start">Empezar</button>
+    </div>
+  </section>
+
+  <section class="screen bg-dim" id="scr-settings">
+    <div class="panel">
+      <div class="panel-head"><h2 class="metal">AJUSTES</h2><button class="btn small" data-back id="b-set-back">Volver</button></div>
+      <div class="tabs" id="tabs"></div>
+      <div class="panel-body" id="set-body"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="scr-editor">
+    <div class="panel">
+      <div class="panel-head" style="padding:0 0 calc(var(--u)*1)"><h2 class="metal" style="font-size:calc(var(--u)*3.2)">PERSONALIZAR CONTROLES TÁCTILES</h2><button class="btn small" data-back id="b-ed-done">Listo</button></div>
+      <p class="note">Arrastra cada control hasta donde lo quieras. Se guarda solo.</p>
+      <div id="ed-body"></div>
+    </div>
+  </section>
+
+  <section class="screen bg-menu" id="scr-loading">
+    <div class="smoke"></div>
+    <h2 class="metal" id="load-title">PUEBLO</h2>
+    <div class="bar"><i></i></div>
+    <p class="tip" id="load-tip"></p>
+  </section>
+
+  <section class="screen bg-dim" id="scr-pause">
+    <h2 class="metal">PAUSA</h2>
+    <div class="col">
+      <button class="btn" id="b-resume">Reanudar</button>
+      <button class="btn" id="b-pause-settings">Ajustes</button>
+      <button class="btn ghost" id="b-quit">Salir al menú</button>
+    </div>
+  </section>
+
+  <section class="screen bg-dim" id="scr-over">
+    <h2 class="title metal" id="over-title" style="font-size:calc(var(--u)*10)">FIN DE LA PARTIDA</h2>
+    <p class="tip" id="over-sub"></p>
+    <div class="stats" id="over-stats"></div>
+    <div class="row" style="margin-top:calc(var(--u)*2)">
+      <button class="btn" id="b-retry">Reintentar</button>
+      <button class="btn ghost" id="b-over-menu">Menú principal</button>
+    </div>
+  </section>
+
+  <section class="screen bg-menu" id="scr-nogl">
+    <h2 class="metal">WEBGL NO DISPONIBLE</h2>
+    <p class="tip">Este juego necesita gráficos 3D (WebGL) y tu navegador o dispositivo no los ofrece ahora mismo. Activa la aceleración por hardware o ábrelo en otro navegador actualizado.</p>
+  </section>
+</div></div>
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>

@@ -3,9 +3,9 @@ import { G } from './ctx.js';
 const KEY = 'zg_settings_v1';
 export const VIDEO_DEFAULTS = { preset: 'auto', scale: 0, fit: 'auto', fitPct: 90, customW: 1280, customH: 720 };
 export const TOUCH_DEFAULT_LAYOUT = {
-  move: { x: 13, y: 74 }, look: { x: 72, y: 78 },
-  fire: { x: 90, y: 62 }, ads: { x: 90, y: 86 }, reload: { x: 79, y: 52 }, interact: { x: 60, y: 60 },
-  knife: { x: 81, y: 92 }, swap: { x: 92, y: 40 }, grenade: { x: 68, y: 46 }, tactical: { x: 57, y: 46 }, pause: { x: 95, y: 7 },
+  move: { x: 13, y: 72 }, look: { x: 66, y: 74 },
+  fire: { x: 89, y: 60 }, ads: { x: 89, y: 86 }, reload: { x: 79, y: 40 }, interact: { x: 50, y: 52 },
+  knife: { x: 78, y: 90 }, swap: { x: 91, y: 30 }, grenade: { x: 66, y: 38 }, tactical: { x: 57, y: 38 }, pause: { x: 95, y: 8 },
 };
 export const DEFAULTS = {
   video: { ...VIDEO_DEFAULTS },
@@ -14,7 +14,7 @@ export const DEFAULTS = {
   sensMouse: 1, sensPad: 1, sensTouch: 1,
   volMaster: 0.8, volSfx: 0.9, volMusic: 0.6,
   touchMode: 'auto', // auto | on | off
-  touchScale: 100, touchOpacity: 60,
+  touchScale: 100, touchOpacity: 100,
   touchLayout: JSON.parse(JSON.stringify(TOUCH_DEFAULT_LAYOUT)),
 };
 
