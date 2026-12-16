@@ -26,6 +26,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#e8e2d4;f
 .screen.active{display:flex;animation:fadein .28s ease-out forwards}
 @keyframes fadein{from{opacity:0;transform:scale(1.015)}to{opacity:1;transform:none}}
 .bg-menu{background:radial-gradient(ellipse at 50% 118%,#ff6a14 0%,#8a2606 22%,#2a0d08 46%,#0a1020 74%,#04060c 100%)}
+/* live 3D backdrop: the screen turns into a scrim that keeps text readable over the scene */
+.live3d .bg-live{background:radial-gradient(ellipse at 50% 42%,rgba(5,8,16,.5) 0%,rgba(5,8,16,.24) 45%,rgba(5,8,16,.04) 68%,rgba(3,5,10,.5) 100%)}
+.live3d #scr-select{background:linear-gradient(180deg,rgba(5,8,16,.78),rgba(5,8,16,.6) 60%,rgba(5,8,16,.74))}
+.live3d .bg-live .smoke,.live3d .bg-live .embers{display:none}
 .bg-dim{background:rgba(4,5,10,.82);backdrop-filter:blur(6px)}
 .embers{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .embers i{position:absolute;bottom:-2%;width:calc(var(--u)*.5);height:calc(var(--u)*.5);border-radius:50%;background:#ffb040;box-shadow:0 0 calc(var(--u)*1.2) #ff6a10;animation:rise linear infinite;opacity:0}
@@ -183,7 +187,7 @@ body.touch-on #h-prompt{top:30%}body.touch-on #h-toast{top:22%}
 
   <div id="touch"></div>
 
-  <section class="screen bg-menu" id="scr-menu">
+  <section class="screen bg-menu bg-live" id="scr-menu">
     <div class="smoke"></div><div class="embers"></div>
     <h1 class="title metal">NOCHE DE<br>CENIZA</h1>
     <p class="subtitle">ZOMBIS · SUPERVIVENCIA</p>
@@ -194,7 +198,7 @@ body.touch-on #h-prompt{top:30%}body.touch-on #h-toast{top:22%}
     <p class="foot">Menú principal · Ratón y teclado, mando o pantalla táctil</p>
   </section>
 
-  <section class="screen bg-menu" id="scr-select">
+  <section class="screen bg-menu bg-live" id="scr-select">
     <div class="smoke"></div><div class="embers"></div>
     <h2 class="metal">ELIGE MODO Y MAPA</h2>
     <h3>MODO</h3>

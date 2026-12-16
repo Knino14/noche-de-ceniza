@@ -8,7 +8,7 @@ import { appIcon } from './textures.js';
 import { buildWorld, updateWorld } from './world.js';
 import { initEffects, updateEffects } from './effects.js';
 import { initViewmodel, attachWorldLight, renderViewmodel } from './viewmodel.js';
-import { initPlayer, updatePlayer, updateProjectiles, damagePlayer } from './player.js';
+import { initPlayer, updatePlayer, updateProjectiles, damagePlayer, giveWeapon } from './player.js';
 import { initZombies, updateZombies, damageZombie } from './zombies.js';
 import { initBots, updateBots } from './bots.js';
 import { initPickups, updatePickups, spawnPowerup } from './pickups.js';
@@ -16,6 +16,7 @@ import { initGame, updateGame, applyPowerup } from './game.js';
 import { hud } from './hud.js';
 import { initUI, setState, toMenu, showLoading, showGameOver } from './ui.js';
 import { quality, QUALITY } from './settings.js';
+import { menuStart, menuStop, menuActive, menuStats } from './menu3d.js';
 
 loadSettings();
 const icon = document.createElement('link'); icon.rel = 'apple-touch-icon'; icon.href = appIcon(); document.head.appendChild(icon);
@@ -40,6 +41,7 @@ if (!ok) {
 
   const api = {
     start(mode, mapId) {
+      menuStop(); // the backdrop's loop ends and its GPU resources are freed before the map is built
       showLoading(mapId); musicPlay('game');
       if (I.source === 'kbm') lockPointer();
       // let the loading screen paint before the heavy build
@@ -51,13 +53,13 @@ if (!ok) {
       }, 60);
     },
     resume() { setState('playing', null); if (I.source === 'kbm') lockPointer(); },
-    quit() { unlockPointer(); toMenu(); },
+    quit() { unlockPointer(); toMenu(); menuStart(); },
   };
   G.onGameOver = (win) => { unlockPointer(); setTimeout(() => showGameOver(win), 900); };
   initUI(api);
   addEventListener('resize', applyVideo); addEventListener('orientationchange', () => setTimeout(applyVideo, 200));
   applyVideo();
-  toMenu();
+  toMenu(); menuStart();
 
   let lastT = performance.now();
   const frame = (now) => {
@@ -74,12 +76,12 @@ if (!ok) {
     } else if (G.state === 'paused') {
       if (took('pause') || took('back')) api.resume();
     } else I.pressed.delete('pause');
-    if (G.world && (G.state === 'playing' || G.state === 'paused' || G.state === 'gameover' || (G.state === 'settings' && G.game))) {
+    if (!menuActive() && G.world && (G.state === 'playing' || G.state === 'paused' || G.state === 'gameover' || (G.state === 'settings' && G.game))) {
       r.clear(); r.render(G.scene, G.camera); renderViewmodel();
     }
   };
   requestAnimationFrame(frame);
   // small hook for automated checks
-  G.debug = { damageZombie, applyPowerup, spawnPowerup, damagePlayer };
+  G.debug = { damageZombie, applyPowerup, spawnPowerup, damagePlayer, giveWeapon, menuStats };
   window.__zg = G;
 }

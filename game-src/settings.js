@@ -42,8 +42,9 @@ export function quality() {
   if (isMobile()) return (navigator.deviceMemory || 4) <= 3 ? 'low' : 'medium';
   return 'high';
 }
+// lights: warm point lights beyond the lava glow; bump: relief on walls and floors
 export const QUALITY = {
-  low: { dpr: 1, shadows: false, embers: 60 },
-  medium: { dpr: 1.5, shadows: false, embers: 180 },
-  high: { dpr: 2, shadows: true, embers: 360 },
+  low: { dpr: 1, shadows: false, shadowMap: 0, embers: 60, lights: 0, bump: false },
+  medium: { dpr: 1.5, shadows: false, shadowMap: 0, embers: 180, lights: 2, bump: false },
+  high: { dpr: 2, shadows: true, shadowMap: 2048, embers: 360, lights: 5, bump: true },
 };

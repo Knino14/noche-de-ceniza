@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, rand, pick } from './ctx.js';
 import { T } from './textures.js';
+import { makeHumanoid, humanParts, setParts, zombieKinds } from './models.js';
 import { RULES, zombieHealth, zombieRunChance, killPoints } from './rules.js';
 import { bfs, flowDir, collide, losClear } from './world.js';
 import { sfxPlay } from './audio.js';
@@ -9,26 +10,15 @@ import { blood, decal } from './effects.js';
 import { addPoints, onZombieKilled, damageHuman } from './game.js';
 
 const dir = { x: 0, z: 0 };
-let geo = null;
-
-// Shared boxy humanoid used by zombies and squad bots. Faces +z.
-export function makeHumanoid(skinMat, clothMat, zombie) {
-  if (!geo) geo = { torso: new THREE.BoxGeometry(0.5, 0.62, 0.28), head: new THREE.BoxGeometry(0.3, 0.32, 0.3), arm: new THREE.BoxGeometry(0.13, 0.13, 0.58), leg: new THREE.BoxGeometry(0.18, 0.78, 0.18), eye: new THREE.BoxGeometry(0.2, 0.045, 0.02) };
-  const g = new THREE.Group(), mk = (ge, m, x, y, z, parent) => { const o = new THREE.Mesh(ge, m); o.position.set(x, y, z); o.castShadow = true; (parent || g).add(o); return o; };
-  const torso = mk(geo.torso, clothMat, 0, 1.1, 0), head = mk(geo.head, skinMat, 0, 1.6, 0.02);
-  const arms = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * 0.32, 1.32, 0); g.add(p); mk(geo.arm, zombie ? skinMat : clothMat, 0, 0, 0.26, p); return p; });
-  const legs = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * 0.13, 0.78, 0); g.add(p); mk(geo.leg, clothMat, 0, -0.39, 0, p); return p; });
-  if (zombie) { const e = mk(geo.eye, new THREE.MeshBasicMaterial({ color: 0xffb030 }), 0, 1.64, 0.172); e.castShadow = false; torso.rotation.x = 0.18; head.position.z = 0.1; }
-  return { group: g, torso, head, arms, legs };
-}
 
 export function initZombies() {
   G.zombies = [];
+  const grain = T('grain', 1, 1);
   for (let i = 0; i < RULES.MAX_ALIVE; i++) {
-    const skin = new THREE.MeshLambertMaterial({ map: T('zskin', 1, 1) }), cloth = new THREE.MeshLambertMaterial({ map: T('zcloth', 1, 1) });
-    cloth.color.setHSL(rand(0, 1), 0.15, rand(0.5, 0.9));
-    const rig = makeHumanoid(skin, cloth, true); rig.group.visible = false; G.scene.add(rig.group);
-    G.zombies.push({ active: false, rig, skin, cloth, x: 0, z: 0, yaw: 0, hp: 0, state: 'out', ph: rand(0, 6) });
+    // one material per zombie: tint, hit flash and eye colour are per body
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: grain }), eyeMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+    const rig = makeHumanoid(humanParts('civil'), mat, eyeMat, true); rig.group.visible = false; G.scene.add(rig.group);
+    G.zombies.push({ active: false, rig, mat, eyeMat, x: 0, z: 0, yaw: 0, hp: 0, state: 'out', ph: rand(0, 6) });
   }
   G.flowClock = 0; G.flowIdx = 0;
   for (const h of G.humans) { h.flow = new Uint16Array(G.world.N * G.world.N); bfs(h.x, h.z, h.flow); }
@@ -44,7 +34,12 @@ export function spawnZombie() {
   const lat = rand(-3, 3); z.x = w.outX + w.inward[1] * lat; z.z = w.outZ + w.inward[0] * lat;
   z.runner = Math.random() < zombieRunChance(r); z.speed = z.runner ? rand(3.9, 4.9) : rand(1.5, 2.3);
   z.attackCd = 0; z.stun = 0; z.flash = 0; z.dieT = 0; z.tearT = 0; z.target = G.player; z.retarget = 0; z.groan = rand(2, 9);
-  z.rig.group.visible = true; z.rig.group.rotation.set(0, 0, 0); z.rig.group.position.set(z.x, 0, z.z); z.skin.emissive.setRGB(0, 0, 0); z.cloth.emissive.setRGB(0, 0, 0);
+  // a new body each time: archetype, build, tint; runners get red eyes so they read as a threat
+  z.kind = pick(zombieKinds); setParts(z.rig, humanParts(z.kind));
+  const bulk = rand(0.9, 1.14); z.rig.group.scale.set(bulk, rand(0.95, 1.05), bulk);
+  z.mat.color.setHSL(rand(0.05, 0.4), 0.12, rand(0.72, 1)); z.eyeMat.color.set(z.runner ? 0xff3a1a : 0xffb030);
+  z.rig.arms[0].position.y = 1.32 + rand(-0.03, 0.03); z.rig.head.rotation.y = rand(-0.25, 0.25);
+  z.rig.group.visible = true; z.rig.group.rotation.set(0, 0, 0); z.rig.group.position.set(z.x, 0, z.z); z.mat.emissive.setRGB(0, 0, 0);
   return true;
 }
 
@@ -67,7 +62,7 @@ export function updateZombies(dt) {
   for (let i = 0; i < zs.length; i++) {
     const z = zs[i]; if (!z.active) continue;
     const g = z.rig.group;
-    if (z.flash > 0) { z.flash = Math.max(0, z.flash - dt * 5); z.skin.emissive.setRGB(z.flash * 0.8, 0, 0); z.cloth.emissive.setRGB(z.flash * 0.6, 0, 0); }
+    if (z.flash > 0) { z.flash = Math.max(0, z.flash - dt * 5); z.mat.emissive.setRGB(z.flash * 0.32, 0, 0); }
     if (z.state === 'dying') {
       z.dieT += dt; const k = Math.min(1, z.dieT / 0.45);
       g.rotation.x = -k * k * 1.5; g.position.y = z.dieT > 1.6 ? -(z.dieT - 1.6) * 0.6 : 0;

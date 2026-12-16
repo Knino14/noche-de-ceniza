@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { G, rand } from './ctx.js';
 import { bfs, flowDir, collide, losClear, randomFreeSpot } from './world.js';
-import { makeHumanoid, damageZombie } from './zombies.js';
+import { damageZombie } from './zombies.js';
+import { makeHumanoid, humanParts } from './models.js';
+import { kitMats } from './kit.js';
 import { tracer } from './effects.js';
 import { sfxPlay } from './audio.js';
 import { hud } from './hud.js';
@@ -18,10 +20,8 @@ export function initBots() {
   p.flow = new Uint16Array(N * N); bfs(p.x, p.z, p.flow); G.navPlayer = p.flow;
   if (G.game.mode === 'grief') {
     for (let team = 0; team < 2; team++) for (let i = 0; i < (team ? 4 : 3); i++) {
-      const skin = new THREE.MeshLambertMaterial({ color: 0xb98a68 }), cloth = new THREE.MeshLambertMaterial({ color: team ? 0x8a2620 : 0x2a5a8a });
-      const rig = makeHumanoid(skin, cloth, false);
-      const gun = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, 0.6), new THREE.MeshLambertMaterial({ color: 0x18191c })); gun.position.set(0.2, 1.25, 0.4); rig.group.add(gun);
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, 0.34), new THREE.MeshBasicMaterial({ color: team ? 0xff4030 : 0x40a0ff })); band.position.set(0, 1.74, 0.02); rig.group.add(band);
+      const parts = humanParts('team' + team), rig = makeHumanoid(parts, null, null, false);
+      const gun = new THREE.Mesh(parts.gun, kitMats().solid); gun.position.set(0.2, 1.22, 0.42); gun.castShadow = true; rig.group.add(gun);
       rig.arms.forEach((a) => (a.rotation.x = -0.1));
       const spot = team ? randomFreeSpot(p, 12) : randomFreeSpot({ x: p.x + 100, z: p.z }, 0);
       const pos = team ? spot : { x: p.x + (i - 1) * 1.6, z: p.z + 1.8 };

@@ -1,5 +1,6 @@
 // Map definitions. Coordinates in metres, origin at the centre; +x east, +z south.
 // box: [x, z, width(x), depth(z), height, texture, kind?]
+// fires: burning oil drums [x, z]; solid, and the first to receive real lights
 // windows sit on the perimeter: side n/s/e/w and the offset along that wall.
 export const MAPS = {
   pueblo: {
@@ -16,6 +17,7 @@ export const MAPS = {
     perks: [['titan', -15, -8.7, 's'], ['presti', 15, -8.7, 's'], ['doble', -16, 7.2, 'n'], ['reanim', 3, 10.5, 'n']],
     upgrade: [16, 9.2, 'n'],
     boxSpots: [[-22, -22, 0], [22, -6, 1.57], [0, 23.5, 3.14]],
+    fires: [[-11.4, -8.8], [12.3, 9.3]],
   },
   granja: {
     name: 'Granja', desc: 'Un granero, un silo y campo abierto.', half: 28, floor: 'dirt', fog: 0x140f0c, wall: 'wood',
@@ -31,6 +33,7 @@ export const MAPS = {
     perks: [['titan', -14, -7.2, 's'], ['presti', 15, -10.2, 's'], ['doble', -17, 10.2, 'n'], ['reanim', -8, 3.9, 's']],
     upgrade: [17, 8.7, 'n'],
     boxSpots: [[-24, -24, 0], [0, -20, 0], [24, 22, 1.57]],
+    fires: [[-9.4, -7.3], [-13.8, 10.3]],
   },
   deposito: {
     name: 'Depósito', desc: 'Estación de autobuses: corto y brutal.', half: 20, floor: 'concrete', fog: 0x101016, wall: 'concrete',
@@ -46,5 +49,6 @@ export const MAPS = {
     perks: [['titan', 12, -6.2, 's'], ['presti', -19, 2, 'e'], ['doble', 19, -3, 'w'], ['reanim', -2, 18.7, 'n']],
     upgrade: [-11, 13.2, 's'],
     boxSpots: [[17, 17, 3.9], [-17, 17.5, 3.14], [3, -17.5, 0]],
+    fires: [[-13.8, 4.8], [14.7, -6.3]],
   },
 };

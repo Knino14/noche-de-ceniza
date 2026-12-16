@@ -36,3 +36,8 @@ use the editor.
 - Game rules (points, costs, round sizes) live in `game-src/rules.js`, free of DOM and three.js, and are tested in `src/test/zombie-rules.test.ts`. Why: rules can be checked without a browser.
 - No external assets: textures are drawn on canvas (`textures.js`) and sound is synthesised (`audio.js`). Why: the file must work offline.
 - `window.__zg` exposes the live game context (`G`) and `G.debug` helpers for browser checks; menu clicks are ignored until `G.time > G.inputLockUntil`.
+- Models are voxel kits: build them with `Kit` (`game-src/kit.js`), which merges coloured boxes into one vertex-coloured geometry. Static map detail goes into the single world kit in `buildWorld` (`decor.js` holds the builders); do not add one mesh per prop. Why: draw calls stay low on phones.
+- Per-quality costs (shadows, extra point lights, relief maps, resolution cap) are set only in `QUALITY` in `settings.js`. Why: one place to tune frame rate per device class.
+- Weapons are built per weapon id in `GUNS` (`viewmodel.js`) as body + magazine + slide/bolt kits; reload and recoil move those parts. Characters come from `models.js` (`humanParts`, `makeHumanoid`, `setParts`).
+- The menu backdrop (`menu3d.js`) shares the game renderer, owns its own frame loop, and `menuStop()` must dispose everything it created; `api.start` calls it before building a map. Why: the menu must cost nothing during a match.
+- Decorative props without a collider must stay low or flush against something solid. Why: the navigation grid and bullets only know colliders.
