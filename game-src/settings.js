@@ -1,0 +1,49 @@
+import { G } from './ctx.js';
+
+const KEY = 'zg_settings_v1';
+export const VIDEO_DEFAULTS = { preset: 'auto', scale: 0, fit: 'auto', fitPct: 90, customW: 1280, customH: 720 };
+export const TOUCH_DEFAULT_LAYOUT = {
+  move: { x: 13, y: 74 }, look: { x: 72, y: 78 },
+  fire: { x: 90, y: 62 }, ads: { x: 90, y: 86 }, reload: { x: 79, y: 52 }, interact: { x: 60, y: 60 },
+  knife: { x: 81, y: 92 }, swap: { x: 92, y: 40 }, grenade: { x: 68, y: 46 }, tactical: { x: 57, y: 46 }, pause: { x: 95, y: 7 },
+};
+export const DEFAULTS = {
+  video: { ...VIDEO_DEFAULTS },
+  quality: 'auto', // auto | low | medium | high
+  fov: 75,
+  sensMouse: 1, sensPad: 1, sensTouch: 1,
+  volMaster: 0.8, volSfx: 0.9, volMusic: 0.6,
+  touchMode: 'auto', // auto | on | off
+  touchScale: 100, touchOpacity: 60,
+  touchLayout: JSON.parse(JSON.stringify(TOUCH_DEFAULT_LAYOUT)),
+};
+
+export function loadSettings() {
+  let s = JSON.parse(JSON.stringify(DEFAULTS));
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (raw && typeof raw === 'object') {
+      s = { ...s, ...raw, video: { ...s.video, ...(raw.video || {}) }, touchLayout: { ...s.touchLayout, ...(raw.touchLayout || {}) } };
+    }
+  } catch (e) { /* corrupted or unavailable storage: keep defaults */ }
+  G.settings = s;
+  return s;
+}
+export function saveSettings() {
+  try { localStorage.setItem(KEY, JSON.stringify(G.settings)); } catch (e) { /* private mode */ }
+}
+
+export const isMobile = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+
+// Resolved quality: what "auto" means on this device.
+export function quality() {
+  const q = G.settings.quality;
+  if (q !== 'auto') return q;
+  if (isMobile()) return (navigator.deviceMemory || 4) <= 3 ? 'low' : 'medium';
+  return 'high';
+}
+export const QUALITY = {
+  low: { dpr: 1, shadows: false, embers: 60 },
+  medium: { dpr: 1.5, shadows: false, embers: 180 },
+  high: { dpr: 2, shadows: true, embers: 360 },
+};
